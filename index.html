@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Online booking demo</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#b9e8ea,#0b2a31);--ink:light-dark(#0c2b33,#e6f7f8);--card:light-dark(#ffffff,#123b44);--line:light-dark(#c5d6d9,#2d5a64);--new:light-dark(#ffe0db,#6b2620)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:10px}
+button:focus-visible,h3:focus-visible{outline:3px solid #d8362a;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header,main,footer{max-width:1000px;margin:auto;padding:0 20px}
+header{padding-top:28px}
+h1{font-size:clamp(32px,5.5vw,48px);line-height:1.05;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+header p{margin-top:10px;max-width:60ch}
+.steps{display:flex;gap:8px;margin-top:20px}
+.steps button{flex:1;max-width:170px;border:2px solid var(--ink);background:none;color:var(--ink);font-weight:600;padding:6px 8px;line-height:1.2}
+.steps [aria-current]{background:var(--ink);color:var(--bg)}
+</style>
+<header>
+<h1>Patients pick a time. Reception sees it.</h1>
+<p>A clickable demo with a made-up practice and made-up patients. Nothing you tap is sent or saved.</p>
+<nav class="steps" aria-label="Demo steps">
+<button id="s0">Book</button><button id="s1">Confirmed</button><button id="s2">Reminders</button>
+</nav>
+</header>
+<style>
+main{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:36px;align-items:start;padding-block:22px 36px}
+.phone{background:#0c2b33;border-radius:44px;padding:11px;color-scheme:light}
+.screen{background:#fff;color:#0c2b33;border-radius:34px;min-height:610px;padding:24px 20px 20px;display:flex;flex-direction:column;gap:14px}
+.screen h3{font-size:25px;line-height:1.15;font-weight:800}
+.prac{font-weight:600;font-size:15px;color:#0b6470}
+.lab{font-weight:600;font-size:15px;margin-bottom:6px}
+.g{display:grid;gap:8px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.g button{border:1.5px solid #8aa9ae;background:#fff;color:#0c2b33;padding:6px 4px;line-height:1.2;font-size:15px}
+.g button[aria-pressed=true]{background:#0b6470;border-color:#0b6470;color:#fff;font-weight:600}
+.g button:disabled{background:#edf2f3;border-color:#edf2f3;color:#5c7277;text-decoration:line-through;cursor:default}
+.go{margin-top:auto;width:100%;border:0;background:#c92f24;color:#fff;font-weight:600;font-size:17px;min-height:50px}
+.go:disabled{background:#dfe7e9;color:#4c6268;cursor:default}
+.alt{width:100%;border:1.5px solid #0c2b33;background:#fff;color:#0c2b33;font-weight:600}
+.slip{background:#b9e8ea;border-radius:16px;padding:18px}
+.slip b{display:block;font-size:30px;line-height:1.15;font-weight:800}
+.msg{background:#e8eff0;border-radius:18px 18px 18px 4px;padding:11px 14px;font-size:15px;line-height:1.4;max-width:92%}
+.me{align-self:flex-end;background:#0b6470;color:#fff;border-radius:18px 18px 4px 18px}
+.when{font-size:13px;color:#4c6268;font-weight:600;text-align:center}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two .go{margin:0;font-size:16px}
+.desk{background:var(--card);border-radius:20px;padding:22px}
+.desk h2{font-size:24px;line-height:1.15;font-weight:800}
+.row{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:8px 10px;border-top:1px solid var(--line);min-height:42px}
+.row span{font-variant-numeric:tabular-nums;font-weight:600}
+.row.new{background:var(--new);border-radius:10px;border-color:transparent;font-weight:600}
+#diary{margin-top:14px}
+#note{margin-top:14px;font-weight:600}
+footer{padding-bottom:36px}footer p{max-width:65ch}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr);gap:22px}.phone{width:100%;max-width:370px;margin:auto}}
+</style>
+<main>
+<div class="phone"><section class="screen" id="screen" aria-label="Patient's phone"></section></div>
+<section class="desk" aria-label="Reception diary">
+<h2>Reception diary</h2>
+<p id="day"></p>
+<div id="diary"></div>
+<p id="note" aria-live="polite"></p>
+</section>
+</main>
+<footer><p>How the real version looks depends on the appointment software a practice already uses. The practice chooses which appointments can be booked online.</p></footer>
+<script>
+{
+const $=i=>document.getElementById(i);
+const types=[['Check-up','20 min'],['Hygienist','30 min']];
+const times=['9:00','9:30','10:00','10:30','11:00','11:30','14:00','14:30','15:00'];
+const people=['Priya N.','Tom W.','Helen B.','Omar K.','Grace L.'];
+const taken=[[0,2,3,6],[1,4,5,7,8],[0,1,3,5],[2,4,6,8]];
+const days=[];
+const d0=new Date();d0.setHours(12,0,0,0);d0.setDate(d0.getDate()+10);
+while(days.length<4){if(d0.getDay()%6)days.push(new Date(d0));d0.setDate(d0.getDate()+1)}
+const f=(d,o)=>d.toLocaleDateString('en-GB',o);
+const long=d=>f(d,{weekday:'long',day:'numeric',month:'long'});
+let s={step:0,type:0,day:0,time:null,reply:null};
+const firstFree=()=>times.findIndex((_,i)=>!taken[s.day].includes(i));
+const press=(k,i,on,html,dis)=>`<button data-k="${k}" data-v="${i}" aria-pressed="${on}" ${dis?'disabled':''}>${html}</button>`;
+function screen(){
+ const D=days[s.day],T=times[s.time],kind=types[s.type][0];
+ const top='<p class="prac">Example Dental Practice</p>';
+ if(s.step===0)return top+`<h3 tabindex="-1">Book an appointment</h3>
+<div><p class="lab">What do you need?</p><div class="g" style="--n:2">${types.map((t,i)=>press('type',i,s.type===i,`${t[0]}<br>${t[1]}`)).join('')}</div></div>
+<div><p class="lab">Day</p><div class="g" style="--n:4">${days.map((d,i)=>press('day',i,s.day===i,`${f(d,{weekday:'short'})}<br>${f(d,{day:'numeric',month:'short'})}`)).join('')}</div></div>
+<div><p class="lab">Time</p><div class="g" style="--n:3">${times.map((t,i)=>press('time',i,s.time===i,t,taken[s.day].includes(i))).join('')}</div></div>
+<button class="go" data-k="step" data-v="1" ${s.time===null?'disabled':''}>${s.time===null?'Pick a time':`Book ${T}`}</button>`;
+ if(s.step===1)return top+`<h3 tabindex="-1">You're booked in, Sam</h3>
+<div class="slip"><p>${kind}</p><b>${T}</b><p>${long(D)}</p></div>
+<p>We've sent a text to confirm. You'll get a reminder the day before.</p>
+<button class="go" data-k="step" data-v="2">See the reminders</button>
+<button class="alt" data-k="change" data-v="0">Change the time</button>`;
+ const b=new Date(D);b.setDate(b.getDate()-1);
+ const n=new Date(D);n.setDate(1);n.setMonth(n.getMonth()+6);
+ const ans=s.reply===null?`<div class="two"><button class="go" data-k="reply" data-v="1">I'll be there</button><button class="alt" data-k="reply" data-v="0">Can't make it</button></div>`
+ :s.reply?`<p class="msg me">I'll be there</p><p class="msg">Thanks Sam, see you tomorrow.</p>`
+ :`<p class="msg me">Can't make it</p><p class="msg">No problem. Your ${T} slot has been cancelled.</p><button class="alt" data-k="change" data-v="0">Pick another time</button>`;
+ return top+`<h3 tabindex="-1">Text messages</h3>
+<p class="when">The day before, ${f(b,{weekday:'short',day:'numeric',month:'short'})}</p>
+<p class="msg">Hi Sam, a reminder of your ${kind.toLowerCase()} appointment tomorrow at ${T}. Can you still make it?</p>${ans}
+${s.reply===0?'':`<p class="when">Six months later, ${f(n,{month:'long',year:'numeric'})}</p>
+<p class="msg">Hi Sam, your next ${s.type?'hygienist visit':'check-up'} is due. Tap here to choose a time.</p>`}`;
+}
+function draw(focus){
+ for(const i of[0,1,2])s.step===i?$('s'+i).setAttribute('aria-current','step'):$('s'+i).removeAttribute('aria-current');
+ $('screen').innerHTML=screen();
+ $('day').textContent=long(days[s.day]);
+ const live=s.step>0&&s.reply!==0;
+ $('diary').innerHTML=times.map((t,i)=>{
+  const mine=live&&i===s.time,j=taken[s.day].indexOf(i);
+  return `<div class="row ${mine?'new':''}"><span>${t}</span><div>${mine?`Sam T., ${types[s.type][0].toLowerCase()}, ${s.reply?'confirmed by text':'booked online'}`:j>=0?people[(j+s.day)%5]:'Free'}</div></div>`}).join('');
+ $('note').textContent=s.step===0?'Pick a time on the phone and it will appear here.':s.reply===0?`${times[s.time]} is free again, with a day to fill it.`:s.reply?'Sam has confirmed. Nobody had to ring.':'The booking went straight into the diary.';
+ if(focus)$('screen').querySelector('h3').focus({preventScroll:true});
+}
+function go(n){if(n>0&&s.time===null)s.time=firstFree();if(n<2)s.reply=null;s.step=n;draw(true)}
+for(const i of[0,1,2])$('s'+i).onclick=()=>go(i);
+$('screen').onclick=e=>{
+ const b=e.target.closest('button[data-k]');if(!b)return;
+ const k=b.dataset.k,v=+b.dataset.v;
+ if(k==='step')return go(v);
+ if(k==='change'){s.time=null;return go(0)}
+ s[k]=v;if(k==='day')s.time=null;
+ draw(k==='reply');
+ if(k!=='reply')$('screen').querySelector(`[data-k=${k}][data-v="${v}"]`).focus({preventScroll:true});
+};
+draw();
+}
+</script>
+</body>
+</html>
